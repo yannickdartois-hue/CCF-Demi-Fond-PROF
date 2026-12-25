@@ -1579,8 +1579,9 @@ function launch(){
 
 // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 BUILD APP \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
 function examLabel(){return EXAM==='gt'?'Bac G&T':EXAM==='pro'?'Bac Pro':'CAP';}
-function totalMax(){return EXAM==='gt'?20:16;}
-function totalLabel(){return EXAM==='gt'?'/20':'/16\u2192/20';}
+/* 25/12/2026 : Bac G&T = AFL1 sur 12 (performance /8 + zone /4), comme l'aide et l'outil prof. Avant : 8 points fixes (\u00e9chauffement 4 + carnet 4, cases masqu\u00e9es) \u00e9taient ajout\u00e9s \u00e0 tout le monde pour afficher un /20. */
+function totalMax(){return EXAM==='gt'?12:16;}
+function totalLabel(){return EXAM==='gt'?'/12':'/16\u2192/20';}
 
 function buildApp(){
   var et=document.getElementById('hetag');et.textContent=examLabel();et.className='hetag et-'+EXAM;
@@ -2157,9 +2158,9 @@ function calcFinal(e){
     var n1=e.r500_1?e.r500_1.n:null,n2=e.r500_2?e.r500_2.n:null;
     var r3=e.r130_1;var n3p=r3?r3.n:null,n3a=r3?(r3.adj!==null?r3.adj:r3.n):null,z4=r3?r3.nz:null;
     var moy=avgNN([n1,n2,n3a]);
-    // Total /20 : moy perf /8 + zone /4 + \u00e9chauffement /4 + carnet /4
-    var tot=moy!==null&&z4!==null?moy+z4+ec+car:null;
-    return{statut:'ok',n1:n1,n2:n2,n3p:n3p,n3a:n3a,z4:z4,moy:moy,tot:tot,t20:tot,ec:ec,car:car};
+    // AFL1 /12 : moyenne des performances /8 + zone /4 (AFL2 et AFL3 se notent dans l'outil prof)
+    var tot=moy!==null&&z4!==null?moy+z4:null;
+    return{statut:'ok',n1:n1,n2:n2,n3p:n3p,n3a:n3a,z4:z4,moy:moy,tot:tot,t20:null,ec:ec,car:car};
   } else {
     var n5=e.r500_1?e.r500_1.n:null;
     var r1=e.r130_1,r2=e.r130_2;
@@ -2467,7 +2468,7 @@ function renderResults(){
 
   // Colonnes selon examen
   var cols=EXAM==='gt'?
-    [{k:'nom',l:'\u00c9l\u00e8ve'},{k:'n1',l:'500#1/8'},{k:'n2',l:'500#2/8'},{k:'n3p',l:"1\'30/8"},{k:'n3a',l:'Adj/8'},{k:'z4',l:'Zone/4'},{k:'moy',l:'Moy/8'},{k:'ec',l:'\u00c9chauff/4'},{k:'car',l:'Carnet/4'},{k:'tot',l:'Total/20'},{k:'commentaire',l:'Obs.'}]:
+    [{k:'nom',l:'\u00c9l\u00e8ve'},{k:'n1',l:'500#1/8'},{k:'n2',l:'500#2/8'},{k:'n3p',l:"1\'30/8"},{k:'n3a',l:'Adj/8'},{k:'z4',l:'Zone/4'},{k:'moy',l:'Moy/8'},{k:'tot',l:'AFL1/12'},{k:'commentaire',l:'Obs.'}]:
     [{k:'nom',l:'\u00c9l\u00e8ve'},{k:'n5',l:'500/3'},{k:'np1',l:"1\'30#1/3"},{k:'np2',l:"1\'30#2/3"},{k:'a1',l:'Adj#1'},{k:'a2',l:'Adj#2'},{k:'z1',l:'Z1/5'},{k:'z2',l:'Z2/5'},{k:'moy',l:'Moy/3'},{k:'moyZ',l:'MoyZ/5'},{k:'ec',l:'\u00c9chauff/4'},{k:'car',l:'Carnet/4'},{k:'tot',l:'Total/20'},{k:'commentaire',l:'Obs.'}];
 
   html+='<div class="rw"><table class="rtbl"><thead><tr>';
@@ -2494,7 +2495,6 @@ function renderResults(){
     } else {
       if(EXAM==='gt'){
         html+=tn(f.n1)+tn(f.n2)+tn(f.n3p)+tn(f.n3a)+tn(f.z4)+tn(f.moy)+
-          tn(f.ec)+tn(f.car)+
           '<td class="tdf">'+(f.tot!==null&&f.tot!==undefined?f.tot.toFixed(2):'\u2014')+'</td>'+
           '<td style="font-size:max(11px,var(--fs-min,15px));color:var(--muted)">'+(f.commentaire||'')+'</td>';
       } else {
@@ -2571,7 +2571,7 @@ function exportTerrainCSV(){
   var finals=eleves.map(function(e){return Object.assign({},e,calcFinal(e));});
   var hd,lines;
   if(EXAM==='gt'){
-    hd='Nom;Pr\u00e9nom;Classe;Sexe;Statut;Tps500#1;500#1/8;Tps500#2;500#2/8;Dist1\'30;Zone;1\'30perf/8;1\'30adj/8;Zone/4;Moy/8;\u00c9chauff/4;Carnet/4;Total/20;Observation';
+    hd='Nom;Pr\u00e9nom;Classe;Sexe;Statut;Tps500#1;500#1/8;Tps500#2;500#2/8;Dist1\'30;Zone;1\'30perf/8;1\'30adj/8;Zone/4;Moy/8;AFL1/12;Observation';
     lines=finals.map(function(r){
       var st=r.statut||'ok';
       return[r.nom,r.prenom,r.classe,r.sexe,st.toUpperCase(),
@@ -2579,7 +2579,6 @@ function exportTerrainCSV(){
         st==='ok'&&r.r500_2?s2mss(r.r500_2.tSec):'',fv(r.n2),
         st==='ok'&&r.r130_1?r.r130_1.dist:'',st==='ok'&&r.r130_1?r.r130_1.zone:'',
         fv(r.n3p),fv(r.n3a),fv(r.z4),fv(r.moy),
-        r.ec!==undefined?r.ec:'',r.car!==undefined?r.car:'',
         fv(r.tot),r.commentaire||''].map(csvq).join(';');
     });
   } else {
@@ -2604,7 +2603,7 @@ function exportXLSX(){
   var finals=eleves.map(function(e){return Object.assign({},e,calcFinal(e));});
   var rows=[];
   if(EXAM==='gt'){
-    rows.push(['Nom','Pr\u00e9nom','Classe','Sexe','Statut','Tps 500#1','Note 500#1/8','Tps 500#2','Note 500#2/8','Dist 1\'30 (m)','Zone','Perf 1\'30/8','Adj 1\'30/8','Zone /4','Moy perf /8','Total /12','Note /20','Observation']);
+    rows.push(['Nom','Pr\u00e9nom','Classe','Sexe','Statut','Tps 500#1','Note 500#1/8','Tps 500#2','Note 500#2/8','Dist 1\'30 (m)','Zone','Perf 1\'30/8','Adj 1\'30/8','Zone /4','Moy perf /8','AFL1 /12','Observation']);
     finals.forEach(function(r){
       var st=r.statut||'ok';
       rows.push([
@@ -2620,7 +2619,6 @@ function exportXLSX(){
         r.z4!==null&&r.z4!==undefined?r.z4:'',
         r.moy!==null&&r.moy!==undefined?parseFloat(r.moy.toFixed(3)):'',
         r.tot!==null&&r.tot!==undefined?parseFloat(r.tot.toFixed(3)):'',
-        r.t20!==null&&r.t20!==undefined?parseFloat(r.t20.toFixed(2)):'',
         r.commentaire||''
       ]);
     });
@@ -2652,24 +2650,23 @@ function exportXLSX(){
   var ws=XLSX.utils.aoa_to_sheet(rows);
   // Largeurs colonnes adapt\u00e9es
   var wch=EXAM==='gt'?
-    [14,12,8,6,8,9,9,9,9,10,6,9,9,7,9,9,7,22]:
+    [14,12,8,6,8,9,9,9,9,10,6,9,9,7,9,9,22]:
     [14,12,8,6,8,9,9,10,7,8,6,10,7,8,6,9,9,9,7,22];
   ws['!cols']=wch.map(function(w){return{wch:w};});
   // Figer la ligne d'en-t\u00eate
   ws['!freeze']={xSplit:0,ySplit:1};
-  XLSX.utils.book_append_sheet(wb,'R\u00e9sultats CCF',ws);
+  XLSX.utils.book_append_sheet(wb,ws,'R\u00e9sultats CCF');   // 25/12/2026 : feuille puis nom (l'ordre invers\u00e9 bloquait tout l'export Excel)
   // Feuille r\u00e9cap simple (nom + total + /20)
-  var recap=[['Nom','Pr\u00e9nom','Classe','Statut','Total '+totalLabel(),'/20','Observation']];
+  var gt=EXAM==='gt',recap=[['Nom','Pr\u00e9nom','Classe','Statut',(gt?'AFL1 ':'Total ')+totalLabel()].concat(gt?[]:['/20'],['Observation'])];
   finals.forEach(function(r){
     var st=r.statut||'ok';
     recap.push([r.nom,r.prenom,r.classe,st.toUpperCase(),
-      r.tot!==null&&r.tot!==undefined?parseFloat(r.tot.toFixed(2)):'',
-      r.t20!==null&&r.t20!==undefined?parseFloat(r.t20.toFixed(1)):'',
-      r.commentaire||'']);
+      r.tot!==null&&r.tot!==undefined?parseFloat(r.tot.toFixed(2)):''].concat(gt?[]:[
+      r.t20!==null&&r.t20!==undefined?parseFloat(r.t20.toFixed(1)):''],[r.commentaire||'']));
   });
   var wsR=XLSX.utils.aoa_to_sheet(recap);
-  wsR['!cols']=[{wch:14},{wch:12},{wch:8},{wch:8},{wch:9},{wch:7},{wch:22}];
-  XLSX.utils.book_append_sheet(wb,'R\u00e9capitulatif',wsR);
+  wsR['!cols']=gt?[{wch:14},{wch:12},{wch:8},{wch:8},{wch:9},{wch:22}]:[{wch:14},{wch:12},{wch:8},{wch:8},{wch:9},{wch:7},{wch:22}];
+  XLSX.utils.book_append_sheet(wb,wsR,'R\u00e9capitulatif');
   try{
     var wbout=XLSX.write(wb,{bookType:'xlsx',type:'binary'});
     // Convertir string binaire en Uint8Array
