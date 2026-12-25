@@ -1162,6 +1162,15 @@ body.attr-ouvert .chrono-fab,body.attr-ouvert .epsa-btn{display:none!important}
 body.attr-ouvert .eps-demo{display:none!important}
 body.ccf-demo #pages-wrap{padding-bottom:110px}
 @media print{.ccf-btn-demo{display:none!important}}
+/* 8 points d'office : sans / avec (Bac Pro et CAP) */
+.p8{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;background:var(--card);border:2px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:9px}
+.p8-t{flex:1 1 250px;font:800 18px/1.25 Barlow,sans-serif;color:var(--text)}
+.p8-t small{display:block;font:500 15px/1.3 Barlow,sans-serif;color:var(--text2)}
+.p8-b{flex:1 1 290px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.p8-b .bor{background:#c2410c;box-shadow:none}
+@media print{.p8{display:none!important}}
+/* Impression : seulement la page affichée (avant : Import, Stats et Barèmes sortaient avec les résultats, 6 pages au lieu d'une) */
+@media print{html{background:#fff!important}body{min-height:0!important}.page{display:none!important}.page.active{display:block!important}.toast,.save-banner,.chrono-fab,#attr-ecran,.lock-modal{display:none!important}}
 .attr-ligne{display:flex;gap:6px;flex-shrink:0}
 .attr-ligne .attr-el{flex:1;min-width:0}
 .attr-ed{flex:0 0 52px;min-height:58px;border:2px solid var(--border2);border-radius:12px;background:var(--card);color:var(--text);font-size:22px;cursor:pointer}
@@ -1335,6 +1344,8 @@ function zLabel(zone,ex){
 
 // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 \u00c9TAT \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
 var EXAM='gt',MODE='terrain';
+/* 25/12/2026 : Bac Pro et CAP, 8 points d'office (échauffement 4 + carnet 4) au choix du professeur. Sans par défaut ; le choix reste sur l'appareil et part avec la session exportée. */
+var PTS8=false;try{PTS8=localStorage.getItem('ccf_8pts')==='1';}catch(e){}
 var eleves=[];
 var manSexe='M';
 var _pending=[];
@@ -1580,8 +1591,23 @@ function launch(){
 // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550 BUILD APP \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
 function examLabel(){return EXAM==='gt'?'Bac G&T':EXAM==='pro'?'Bac Pro':'CAP';}
 /* 25/12/2026 : Bac G&T = AFL1 sur 12 (performance /8 + zone /4), comme l'aide et l'outil prof. Avant : 8 points fixes (\u00e9chauffement 4 + carnet 4, cases masqu\u00e9es) \u00e9taient ajout\u00e9s \u00e0 tout le monde pour afficher un /20. */
-function totalMax(){return EXAM==='gt'?12:16;}
-function totalLabel(){return EXAM==='gt'?'/12':'/16\u2192/20';}
+function totalMax(){return EXAM==='gt'?12:PTS8?16:8;}
+function totalLabel(){return '/'+totalMax();}
+/* Bac Pro et CAP : « 8 points d'office », sans ou avec (au-dessus des résultats, Terrain et Bureau) */
+function gardePts8(v){PTS8=!!v;if(!_demo)try{localStorage.setItem('ccf_8pts',PTS8?'1':'0');}catch(e){}}
+function buildPts8(){
+  if(EXAM==='gt')return'';
+  function b(v,t){var on=PTS8===v;return'<button type="button" class="btn '+(on?'bor':'bgh')+'" aria-pressed="'+on+'" onclick="setPts8('+v+')">'+(on?'✓ ':'')+t+'</button>';}
+  return'<div class="p8"><div class="p8-t">8 points d’office<small>Échauffement 4 + carnet 4, les mêmes pour tous les élèves</small></div>'+
+    '<div class="p8-b" role="group" aria-label="8 points d’office">'+b(false,'Sans : sur 8')+b(true,'Avec : sur 16')+'</div></div>';
+}
+function setPts8(v){
+  gardePts8(v);
+  var br=document.getElementById('bureau-res');
+  if(br&&br.innerHTML&&window._bres)renderBureauRes(window._bres);
+  if(document.querySelector('#page-results .rtbl'))renderResults();
+  toast(PTS8?'✅ 8 points ajoutés à tous : note sur 16':'✅ Sans les 8 points : note sur 8');
+}
 
 function buildApp(){
   var et=document.getElementById('hetag');et.textContent=examLabel();et.className='hetag et-'+EXAM;
@@ -1800,7 +1826,7 @@ function clearSavedState(){
 function renderBureauPage(){
   var p=document.getElementById('page-bureau');if(!p)return;
   var cols=EXAM==='gt'?'Pr\u00e9nom ; Nom ; Tps500#1(m:ss) ; Tps500#2(m:ss) ; Dist1\'30(m) ; Zone1\'30':'Pr\u00e9nom ; Nom ; Tps500(m:ss) ; Dist1\'30#1(m) ; Zone#1 ; Dist1\'30#2(m) ; Zone#2';
-  var zi=EXAM==='gt'?'GT : 4=\u00b15m, 3=>+5m, 2=\u22125\u00e0\u221215m, 1=>\u221215m, 0.5=>+15m':'Pro/CAP : 1=\u00b15m, 2=>+5m, 3=\u22125\u00e0\u221215m, 4=>\u221215m, 5=>+15m, 0.5=\u221215m';
+  var zi=EXAM==='gt'?'GT : 4=\u00b15m, 3=>+5m, 2=\u22125\u00e0\u221215m, 1=>+15m, 0.5=>\u221215m':'Pro/CAP : 1=\u00b15m, 2=>+5m, 3=\u22125\u00e0\u221215m, 4=>+15m, 5=>\u221215m, 0.5=>\u221220m';
   p.innerHTML=
     '<div class="card"><div class="ch"><span>\ud83d\udccb</span><span class="ct">Coller depuis Excel / Google Sheets</span></div><div class="cb">'+
     '<div class="alert ainfo"><strong>Colonnes attendues (tabulation ou point-virgule) :</strong><br>'+
@@ -1848,7 +1874,7 @@ function parsePaste(){
       var a1=za1.adj!==null?za1.adj:(np1.n||null);var a2=za2.adj!==null?za2.adj:(np2.n||null);
       var moy=avgNN([n5.n,a1,a2]);var moyZ=avgNN([za1.nz,za2.nz]);
       var tot=moy!==null&&moyZ!==null?moy+moyZ:moy;
-      res.push({prenom:prenom,nom:nom,cl:cl,sx:sx,n5:n5.n,np1:np1.n,np2:np2.n,a1:a1,a2:a2,z1:za1.nz,z2:za2.nz,moy:moy,moyZ:moyZ,tot:tot,t20:tot?tot/8*20:null});
+      res.push({prenom:prenom,nom:nom,cl:cl,sx:sx,n5:n5.n,np1:np1.n,np2:np2.n,a1:a1,a2:a2,z1:za1.nz,z2:za2.nz,moy:moy,moyZ:moyZ,tot:tot});
     }
   });
   renderBureauRes(res);
@@ -1856,19 +1882,20 @@ function parsePaste(){
 
 function renderBureauRes(res){
   var wrap=document.getElementById('bureau-res');if(!res.length){wrap.innerHTML='<div class="alert awarn">Aucune donn\u00e9e.</div>';return;}
-  var nok=res.filter(function(r){return r.tot!==null;}).map(function(r){return r.tot;});
+  var p8=EXAM!=='gt'&&PTS8?8:0;
+  var nok=res.filter(function(r){return r.tot!==null;}).map(function(r){return r.tot+p8;});
   var avg=nok.length?nok.reduce(function(a,b){return a+b;},0)/nok.length:null;
-  var html='<div class="srow">'+sb(res.length,'\u00c9l\u00e8ves')+sb(nok.length,'Complets')+sb(avg?avg.toFixed(2):'\u2014','Moy '+totalLabel())+sb('\u2014','')+'</div>';
+  var html=buildPts8()+'<div class="srow">'+sb(res.length,'\u00c9l\u00e8ves')+sb(nok.length,'Complets')+sb(avg?avg.toFixed(2):'\u2014','Moy '+totalLabel())+sb('\u2014','')+'</div>';
   html+='<div class="card"><div class="ch"><span>\ud83d\udcca</span><span class="ct">R\u00e9sultats calcul\u00e9s</span>'+
     '<button class="btn bgh bxs" onclick="exportBureauCSV()" style="margin-left:auto;height:28px;padding:0 10px;font-size:max(10px,var(--fs-min,15px));border-radius:5px;border:1.5px solid var(--border2);background:var(--card);color:var(--text);cursor:pointer;font-weight:700;display:inline-flex;align-items:center">\u2b07 CSV</button>'+
     '</div><div style="padding:0"><div class="rw"><table class="rtbl"><thead><tr>';
   if(EXAM==='gt')html+='<th style="text-align:left">\u00c9l\u00e8ve</th><th>500#1/8</th><th>500#2/8</th><th>1\'30/8</th><th>Adj/8</th><th>Zone/4</th><th>Moy/8</th><th>Total/12</th><th>/20</th>';
-  else html+='<th style="text-align:left">\u00c9l\u00e8ve</th><th>500/3</th><th>1\'30#1adj/3</th><th>1\'30#2adj/3</th><th>Z1/5</th><th>Z2/5</th><th>Moy/3</th><th>MoyZ/5</th><th>Total/8</th><th>/20</th>';
+  else html+='<th style="text-align:left">\u00c9l\u00e8ve</th><th>500/3</th><th>1\'30#1adj/3</th><th>1\'30#2adj/3</th><th>Z1/5</th><th>Z2/5</th><th>Moy/3</th><th>MoyZ/5</th>'+(p8?'<th>8 d’office</th>':'')+'<th>Total'+totalLabel()+'</th>';
   html+='</tr></thead><tbody>';
   res.forEach(function(r){
     html+='<tr><td class="tdn">'+r.prenom+' '+r.nom+'<span class="tdc">'+r.cl+'</span></td>';
     if(EXAM==='gt')html+=tn(r.n1)+tn(r.n2)+tn(r.n3p)+tn(r.n3a)+tn(r.z4)+tn(r.moy)+'<td class="tdf">'+(r.tot?r.tot.toFixed(2):'\u2014')+'</td><td class="td20">'+(r.t20?r.t20.toFixed(1):'\u2014')+'</td>';
-    else html+=tn(r.n5)+tn(r.a1)+tn(r.a2)+tn(r.z1)+tn(r.z2)+tn(r.moy)+tn(r.moyZ)+'<td class="tdf">'+(r.tot?r.tot.toFixed(2):'\u2014')+'</td><td class="td20">'+(r.t20?r.t20.toFixed(1):'\u2014')+'</td>';
+    else html+=tn(r.n5)+tn(r.a1)+tn(r.a2)+tn(r.z1)+tn(r.z2)+tn(r.moy)+tn(r.moyZ)+(p8?tn(r.tot!==null?8:null):'')+'<td class="tdf">'+(r.tot!==null?(r.tot+p8).toFixed(2):'\u2014')+'</td>';
     html+='</tr>';
   });
   html+='</tbody></table></div></div></div>';
@@ -1879,7 +1906,7 @@ function exportBureauCSV(){
   var res=window._bres||[];if(!res.length)return;
   var hd,lines;
   if(EXAM==='gt'){hd='Nom;Pr\u00e9nom;Classe;Sexe;500#1/8;500#2/8;1\'30perf/8;1\'30adj/8;Zone/4;Moy/8;Total/12;/20';lines=res.map(function(r){return[r.nom,r.prenom,r.cl,r.sx,fv(r.n1),fv(r.n2),fv(r.n3p),fv(r.n3a),fv(r.z4),fv(r.moy),fv(r.tot),fv(r.t20)].map(csvq).join(';');});}
-  else{hd='Nom;Pr\u00e9nom;Classe;Sexe;500/3;1\'30#1adj/3;1\'30#2adj/3;Z1/5;Z2/5;Moy/3;MoyZ/5;Total/8;/20';lines=res.map(function(r){return[r.nom,r.prenom,r.cl,r.sx,fv(r.n5),fv(r.a1),fv(r.a2),fv(r.z1),fv(r.z2),fv(r.moy),fv(r.moyZ),fv(r.tot),fv(r.t20)].map(csvq).join(';');});}
+  else{hd='Nom;Pr\u00e9nom;Classe;Sexe;500/3;1\'30#1adj/3;1\'30#2adj/3;Z1/5;Z2/5;Moy/3;MoyZ/5;'+(PTS8?'8 d’office;':'')+'Total'+totalLabel();lines=res.map(function(r){return[r.nom,r.prenom,r.cl,r.sx,fv(r.n5),fv(r.a1),fv(r.a2),fv(r.z1),fv(r.z2),fv(r.moy),fv(r.moyZ)].concat(PTS8?[r.tot!==null?8:'']:[],[r.tot!==null?fv(r.tot+(PTS8?8:0)):'']).map(csvq).join(';');});}
   dlCSV([hd].concat(lines),'CCF_'+EXAM+'_bureau');
 }
 
@@ -2168,9 +2195,9 @@ function calcFinal(e){
     var a1=r1?(r1.adj!==null?r1.adj:r1.n):null,a2=r2?(r2.adj!==null?r2.adj:r2.n):null;
     var z1=r1?r1.nz:null,z2=r2?r2.nz:null;
     var moy=avgNN([n5,a1,a2]),moyZ=avgNN([z1,z2]);
-    // Total Pro/CAP /8 + EC + carnet \u2192 /16 \u2192 ramen\u00e9 /20
-    var tot=moy!==null&&moyZ!==null?moy+moyZ+ec+car:null;
-    return{statut:'ok',n5:n5,np1:np1,np2:np2,a1:a1,a2:a2,z1:z1,z2:z2,moy:moy,moyZ:moyZ,tot:tot,t20:tot,ec:ec,car:car};
+    // Total Pro/CAP : /8 (performances /3 + zones /5), ou /16 avec les 8 points d'office (échauffement 4 + carnet 4). Avant le 25/12/2026, les 8 points étaient toujours ajoutés et le /16 était affiché comme un /20.
+    var tot=moy!==null&&moyZ!==null?moy+moyZ+(PTS8?ec+car:0):null;
+    return{statut:'ok',n5:n5,np1:np1,np2:np2,a1:a1,a2:a2,z1:z1,z2:z2,moy:moy,moyZ:moyZ,tot:tot,t20:null,ec:ec,car:car};
   }
 }
 
@@ -2440,7 +2467,7 @@ function renderResults(){
     });
   }
 
-  var html=classChips;
+  var html=classChips+buildPts8();
   html+='<div class="srow">'+
     sb(eleves.length-nAbs-nDisp,'Pr\u00e9sents')+
     sb(nok.length,'Complets')+
@@ -2461,15 +2488,12 @@ function renderResults(){
     '<button class="btn bred bsm" onclick="resetAll()">\ud83d\uddd1 Tout effacer</button>'+
   '</div>';
 
-  html+='<div class="print-header">'+
-    '<h1>CCF Demi-fond \u2014 '+examLabel()+'</h1>'+
-    '<p>Lyc\u00e9e Georges Pompidou \u00b7 Castelnau-le-Lez \u00b7 '+new Date().toLocaleDateString('fr-FR')+'</p>'+
-  '</div>';
+  html+='<div class="print-header" id="print-header-block">'+enteteImpression()+'</div>';
 
   // Colonnes selon examen
   var cols=EXAM==='gt'?
     [{k:'nom',l:'\u00c9l\u00e8ve'},{k:'n1',l:'500#1/8'},{k:'n2',l:'500#2/8'},{k:'n3p',l:"1\'30/8"},{k:'n3a',l:'Adj/8'},{k:'z4',l:'Zone/4'},{k:'moy',l:'Moy/8'},{k:'tot',l:'AFL1/12'},{k:'commentaire',l:'Obs.'}]:
-    [{k:'nom',l:'\u00c9l\u00e8ve'},{k:'n5',l:'500/3'},{k:'np1',l:"1\'30#1/3"},{k:'np2',l:"1\'30#2/3"},{k:'a1',l:'Adj#1'},{k:'a2',l:'Adj#2'},{k:'z1',l:'Z1/5'},{k:'z2',l:'Z2/5'},{k:'moy',l:'Moy/3'},{k:'moyZ',l:'MoyZ/5'},{k:'ec',l:'\u00c9chauff/4'},{k:'car',l:'Carnet/4'},{k:'tot',l:'Total/20'},{k:'commentaire',l:'Obs.'}];
+    [{k:'nom',l:'\u00c9l\u00e8ve'},{k:'n5',l:'500/3'},{k:'np1',l:"1\'30#1/3"},{k:'np2',l:"1\'30#2/3"},{k:'a1',l:'Adj#1'},{k:'a2',l:'Adj#2'},{k:'z1',l:'Z1/5'},{k:'z2',l:'Z2/5'},{k:'moy',l:'Moy/3'},{k:'moyZ',l:'MoyZ/5'}].concat(PTS8?[{k:'ec',l:'\u00c9chauff/4'},{k:'car',l:'Carnet/4'}]:[],[{k:'tot',l:'Total'+totalLabel()},{k:'commentaire',l:'Obs.'}]);
 
   html+='<div class="rw"><table class="rtbl"><thead><tr>';
   cols.forEach(function(c){
@@ -2499,7 +2523,7 @@ function renderResults(){
           '<td style="font-size:max(11px,var(--fs-min,15px));color:var(--muted)">'+(f.commentaire||'')+'</td>';
       } else {
         html+=tn(f.n5)+tn(f.np1)+tn(f.np2)+tn(f.a1)+tn(f.a2)+tn(f.z1)+tn(f.z2)+tn(f.moy)+tn(f.moyZ)+
-          tn(f.ec)+tn(f.car)+
+          (PTS8?tn(f.ec)+tn(f.car):'')+
           '<td class="tdf">'+(f.tot!==null&&f.tot!==undefined?f.tot.toFixed(2):'\u2014')+'</td>'+
           '<td style="font-size:max(11px,var(--fs-min,15px));color:var(--muted)">'+(f.commentaire||'')+'</td>';
       }
@@ -2508,6 +2532,11 @@ function renderResults(){
   });
   html+='</tbody></table></div>';
   p.innerHTML=html;
+}
+function enteteImpression(){
+  return'<h1>CCF Demi-fond \u2014 '+examLabel()+'</h1>'+
+    '<p>Lyc\u00e9e Georges Pompidou \u00b7 Castelnau-le-Lez \u00b7 '+new Date().toLocaleDateString('fr-FR')+'</p>'+
+    (EXAM==='gt'?'':'<p>'+(PTS8?'Note sur 16, dont 8 points d’office (échauffement 4 + carnet 4)':'Note sur 8 (performances /3 + zones /5)')+'</p>');
 }
 function printResults(){openPrintModal();}
 function openPrintModal(){document.getElementById('print-modal').classList.add('open');}
@@ -2523,8 +2552,7 @@ function doPrint(mode){
     var p=document.getElementById('page-results');
     if(p)p.insertBefore(ph,p.firstChild);
   }
-  ph.innerHTML='<h1>CCF Demi-fond \u2014 '+examLabel()+'</h1>'+
-    '<p>Lyc\u00e9e Georges Pompidou \u00b7 Castelnau-le-Lez \u00b7 '+new Date().toLocaleDateString('fr-FR')+'</p>';
+  ph.innerHTML=enteteImpression();
 
   if(mode==='recap'){
     // Masquer colonnes de d\u00e9tail \u2014 on cache les th/td interm\u00e9diaires via classe body
@@ -2537,6 +2565,7 @@ function doPrint(mode){
       // Indices \u00e0 garder : 0(nom), derni\u00e8re-2(total), derni\u00e8re-1(/20), derni\u00e8re(obs)
       var total=allTh.length;
       var keep=[0,total-3,total-2,total-1];
+      if(EXAM!=='gt')for(var k=4;k<=(PTS8?6:4);k++)keep.push(total-k);
       // Ajouter classe hide-col sur les autres
       allTh.forEach(function(th,i){th.classList.toggle('recap-hide',keep.indexOf(i)===-1);});
       allRows.forEach(function(tr){
@@ -2582,7 +2611,7 @@ function exportTerrainCSV(){
         fv(r.tot),r.commentaire||''].map(csvq).join(';');
     });
   } else {
-    hd='Nom;Pr\u00e9nom;Classe;Sexe;Statut;Tps500;500/3;Dist#1;Zone#1;1\'30#1/3;Adj#1/3;Z1/5;Dist#2;Zone#2;1\'30#2/3;Adj#2/3;Z2/5;Moy/3;MoyZ/5;\u00c9chauff/4;Carnet/4;Total/20;Observation';
+    hd='Nom;Pr\u00e9nom;Classe;Sexe;Statut;Tps500;500/3;Dist#1;Zone#1;1\'30#1/3;Adj#1/3;Z1/5;Dist#2;Zone#2;1\'30#2/3;Adj#2/3;Z2/5;Moy/3;MoyZ/5;'+(PTS8?'\u00c9chauff/4;Carnet/4;':'')+'Total'+totalLabel()+';Observation';
     lines=finals.map(function(r){
       var st=r.statut||'ok';
       return[r.nom,r.prenom,r.classe,r.sexe,st.toUpperCase(),
@@ -2590,9 +2619,9 @@ function exportTerrainCSV(){
         st==='ok'&&r.r130_1?r.r130_1.dist:'',st==='ok'&&r.r130_1?r.r130_1.zone:'',
         fv(r.np1),fv(r.a1),fv(r.z1),
         st==='ok'&&r.r130_2?r.r130_2.dist:'',st==='ok'&&r.r130_2?r.r130_2.zone:'',
-        fv(r.np2),fv(r.a2),fv(r.z2),fv(r.moy),fv(r.moyZ),
-        r.ec!==undefined?r.ec:'',r.car!==undefined?r.car:'',
-        fv(r.tot),r.commentaire||''].map(csvq).join(';');
+        fv(r.np2),fv(r.a2),fv(r.z2),fv(r.moy),fv(r.moyZ)].concat(
+        PTS8?(st==='ok'?[r.ec,r.car]:['','']):[],
+        [fv(r.tot),r.commentaire||'']).map(csvq).join(';');
     });
   }
   dlCSV([hd].concat(lines),'CCF_'+EXAM+'_terrain');
@@ -2623,7 +2652,7 @@ function exportXLSX(){
       ]);
     });
   } else {
-    rows.push(['Nom','Pr\u00e9nom','Classe','Sexe','Statut','Tps 500','Note 500/3','Dist 1\'30#1 (m)','Zone#1','Adj#1/3','Z1/5','Dist 1\'30#2 (m)','Zone#2','Adj#2/3','Z2/5','Moy perf/3','Moy Zone/5','Total /8','Note /20','Observation']);
+    rows.push(['Nom','Pr\u00e9nom','Classe','Sexe','Statut','Tps 500','Note 500/3','Dist 1\'30#1 (m)','Zone#1','Adj#1/3','Z1/5','Dist 1\'30#2 (m)','Zone#2','Adj#2/3','Z2/5','Moy perf/3','Moy Zone/5'].concat(PTS8?['\u00c9chauff /4','Carnet /4']:[],['Total '+totalLabel(),'Observation']));
     finals.forEach(function(r){
       var st=r.statut||'ok';
       rows.push([
@@ -2639,11 +2668,11 @@ function exportXLSX(){
         r.a2!==null&&r.a2!==undefined?r.a2:'',
         r.z2!==null&&r.z2!==undefined?r.z2:'',
         r.moy!==null&&r.moy!==undefined?parseFloat(r.moy.toFixed(3)):'',
-        r.moyZ!==null&&r.moyZ!==undefined?parseFloat(r.moyZ.toFixed(3)):'',
+        r.moyZ!==null&&r.moyZ!==undefined?parseFloat(r.moyZ.toFixed(3)):''].concat(
+        PTS8?(st==='ok'?[r.ec,r.car]:['','']):[],[
         r.tot!==null&&r.tot!==undefined?parseFloat(r.tot.toFixed(3)):'',
-        r.t20!==null&&r.t20!==undefined?parseFloat(r.t20.toFixed(2)):'',
         r.commentaire||''
-      ]);
+      ]));
     });
   }
   var wb=XLSX.utils.book_new();
@@ -2651,21 +2680,20 @@ function exportXLSX(){
   // Largeurs colonnes adapt\u00e9es
   var wch=EXAM==='gt'?
     [14,12,8,6,8,9,9,9,9,10,6,9,9,7,9,9,22]:
-    [14,12,8,6,8,9,9,10,7,8,6,10,7,8,6,9,9,9,7,22];
+    [14,12,8,6,8,9,9,10,7,8,6,10,7,8,6,9,9].concat(PTS8?[9,9]:[],[9,22]);
   ws['!cols']=wch.map(function(w){return{wch:w};});
   // Figer la ligne d'en-t\u00eate
   ws['!freeze']={xSplit:0,ySplit:1};
   XLSX.utils.book_append_sheet(wb,ws,'R\u00e9sultats CCF');   // 25/12/2026 : feuille puis nom (l'ordre invers\u00e9 bloquait tout l'export Excel)
-  // Feuille r\u00e9cap simple (nom + total + /20)
-  var gt=EXAM==='gt',recap=[['Nom','Pr\u00e9nom','Classe','Statut',(gt?'AFL1 ':'Total ')+totalLabel()].concat(gt?[]:['/20'],['Observation'])];
+  // Feuille r\u00e9cap simple (nom + total)
+  var gt=EXAM==='gt',recap=[['Nom','Pr\u00e9nom','Classe','Statut',(gt?'AFL1 ':'Total ')+totalLabel()+(!gt&&PTS8?' (dont 8 d’office)':''),'Observation']];
   finals.forEach(function(r){
     var st=r.statut||'ok';
     recap.push([r.nom,r.prenom,r.classe,st.toUpperCase(),
-      r.tot!==null&&r.tot!==undefined?parseFloat(r.tot.toFixed(2)):''].concat(gt?[]:[
-      r.t20!==null&&r.t20!==undefined?parseFloat(r.t20.toFixed(1)):''],[r.commentaire||'']));
+      r.tot!==null&&r.tot!==undefined?parseFloat(r.tot.toFixed(2)):'',r.commentaire||'']);
   });
   var wsR=XLSX.utils.aoa_to_sheet(recap);
-  wsR['!cols']=gt?[{wch:14},{wch:12},{wch:8},{wch:8},{wch:9},{wch:22}]:[{wch:14},{wch:12},{wch:8},{wch:8},{wch:9},{wch:7},{wch:22}];
+  wsR['!cols']=[{wch:14},{wch:12},{wch:8},{wch:8},{wch:!gt&&PTS8?26:9},{wch:22}];
   XLSX.utils.book_append_sheet(wb,wsR,'R\u00e9capitulatif');
   try{
     var wbout=XLSX.write(wb,{bookType:'xlsx',type:'binary'});
@@ -2691,7 +2719,7 @@ function exportXLSX(){
 var _jsonMode='export';
 function openExportJSON(){
   _jsonMode='export';
-  var data={v:1,exam:EXAM,mode:MODE,date:new Date().toISOString(),eleves:eleves};
+  var data={v:1,exam:EXAM,mode:MODE,date:new Date().toISOString(),pts8:EXAM==='gt'?undefined:PTS8,eleves:eleves};
   document.getElementById('json-title').textContent='Exporter la session';
   document.getElementById('json-sub').textContent='Copiez ce texte pour le transf\u00e9rer sur une autre tablette';
   document.getElementById('json-area').value=JSON.stringify(data);
@@ -2721,6 +2749,7 @@ function jsonAction(){
       if(!data.eleves||!Array.isArray(data.eleves))throw new Error('Format invalide');
       EXAM=data.exam||EXAM;MODE=data.mode||MODE;
       eleves=data.eleves;
+      if(EXAM!=='gt'&&typeof data.pts8==='boolean')gardePts8(data.pts8);
       selExam(EXAM);selMode(MODE);
       updateHdr();updateBadges();saveState();
       closeJsonModal();
@@ -2907,8 +2936,9 @@ function renderAidePage(){
       '<strong>Classes :</strong> TG01, TG06\u2026 et TSTMG, STI2D, STL\u2026 \u2192 m\u00eame bar\u00e8me.<br><br>'+
       '<strong>Zones 1\'30 (efficacit\u00e9 /4) \u2014 \u00e9cart \u00e0 la pr\u00e9vision :</strong>'+zonesGT+
     '</div></div>'+
-    '<div class="help-card"><div class="help-card-hdr">\ud83c\udfc6 Bac Pro &amp; CAP \u2014 note sur /8</div><div class="help-card-body">'+
-      '<strong>Formule :</strong> (note 500m + note 1\'30#1 ajust\u00e9e + note 1\'30#2 ajust\u00e9e) \u00f7 3 = moy /3 + moy zones /5 = <strong>total /8</strong><br><br>'+
+    '<div class="help-card"><div class="help-card-hdr">\ud83c\udfc6 Bac Pro &amp; CAP \u2014 note sur /8, ou /16 avec les 8 points d’office</div><div class="help-card-body">'+
+      '<strong>Formule :</strong> (note 500m + note 1\'30#1 ajust\u00e9e + note 1\'30#2 ajust\u00e9e) \u00f7 3 = moy /3 + moy zones /5 = <strong>total /8</strong><br>'+
+      '<strong>8 points d’office</strong> (échauffement 4 + carnet 4) : au choix, « Sans » ou « Avec », en haut des résultats. Avec, chaque élève évalué a 8 points de plus et le total est sur 16.<br><br>'+
       '<strong>Zones 1\'30 (efficacit\u00e9 /5) \u2014 \u00e9cart \u00e0 la pr\u00e9vision :</strong>'+zonesPro+
     '</div></div>'+
     '<div class="help-card"><div class="help-card-hdr">\ud83d\udccf Logique entre deux seuils</div><div class="help-card-body">'+
@@ -2943,6 +2973,7 @@ function renderAidePage(){
 // ============================================================
 // MODE ENTRAINEMENT \u2014 1x500m + 2x1\'30 notes /8 et /20
 // ============================================================
+function baseN(){return EXAM==='gt'?8:3;} /* note d'une course : sur 8 en Bac G&T, sur 3 en Bac Pro et CAP */
 function renderEntrainementPage(){
   var p=document.getElementById('page-entrainement');
   if(!p)return;
@@ -2963,9 +2994,9 @@ function renderEntrainementPage(){
     var n500=n500r?n500r.n:null;
     var na=za?za.adj:null; var nz_a=za?za.nz:null;
     var nb=zb?zb.adj:null; var nz_b=zb?zb.nz:null;
-    var n500_20=n500!==null?parseFloat((n500/8*20).toFixed(1)):null;
-    var na20=na!==null?parseFloat((na/8*20).toFixed(1)):null;
-    var nb20=nb!==null?parseFloat((nb/8*20).toFixed(1)):null;
+    var n500_20=n500!==null?parseFloat((n500/baseN()*20).toFixed(1)):null;
+    var na20=na!==null?parseFloat((na/baseN()*20).toFixed(1)):null;
+    var nb20=nb!==null?parseFloat((nb/baseN()*20).toFixed(1)):null;
     var allDone=n500!==null&&na!==null&&nb!==null;
     var sx='<span class="'+(e.sexe==='F'?'tf':'tm')+'">'+e.sexe+'</span>';
 
@@ -2983,7 +3014,7 @@ function renderEntrainementPage(){
           ' id="ei500-'+idx+'" value="'+(et.t500?s2mss(et.t500):'')+'"'+
           ' oninput="liveE500('+idx+',this)" onchange="saveE500('+idx+',this)"'+
           ' style="flex:1;height:58px;font-size:24px">'+
-        '<div class="ccnb'+(n500!==null?(n500>=5?' ok':n500>=3?' warn':''):'')+'" style="width:76px;height:58px;border-radius:12px">'+
+        '<div class="ccnb'+(n500!==null?(n500>=(EXAM==='gt'?5:2)?' ok':n500>=(EXAM==='gt'?3:1.5)?' warn':''):'')+'" style="width:76px;height:58px;border-radius:12px">'+
           '<div class="nv" id="e500n-'+idx+'">'+(n500!==null?n500.toFixed(2):'\u2014')+'</div>'+
           '<div class="nl">'+maxN+'</div></div>'+
         '<div class="ccnb" style="width:68px;height:58px;border-radius:12px;background:var(--blue-bg);border-color:var(--blue)">'+
@@ -3060,7 +3091,7 @@ function liveE500(idx,inp){
   var t=pmss(inp.value); if(!t||t<=0)return;
   var r=lu500(t,eleves[idx].sexe,EXAM);
   var nv=document.getElementById('e500n-'+idx); if(nv)nv.textContent=r.n.toFixed(2);
-  var nt=document.getElementById('e500t-'+idx); if(nt)nt.textContent=(r.n/8*20).toFixed(1);
+  var nt=document.getElementById('e500t-'+idx); if(nt)nt.textContent=(r.n/baseN()*20).toFixed(1);
 }
 function saveE500(idx,inp){
   var t=pmss(inp.value); if(!t||t<=0){inp.classList.remove('done');return;}
@@ -3069,7 +3100,7 @@ function saveE500(idx,inp){
   var r=lu500(t,eleves[idx].sexe,EXAM);
   eleves[idx]._entr.t500=t;
   var nv=document.getElementById('e500n-'+idx); if(nv)nv.textContent=r.n.toFixed(2);
-  var nt=document.getElementById('e500t-'+idx); if(nt)nt.textContent=(r.n/8*20).toFixed(1);
+  var nt=document.getElementById('e500t-'+idx); if(nt)nt.textContent=(r.n/baseN()*20).toFixed(1);
   saveState();
 }
 function saveE130(idx,ab,inp){
@@ -3095,7 +3126,7 @@ function _refreshE130(idx,ab,dist,zone){
   var rp=lu130(dist,sx,EXAM);
   var za=applyZone(dist,zone,sx,EXAM);
   var na=za.adj; var nz=za.nz;
-  var n20=na!==null?parseFloat((na/8*20).toFixed(1)):null;
+  var n20=na!==null?parseFloat((na/baseN()*20).toFixed(1)):null;
   var nEl=document.getElementById('e'+ab+'n-'+idx); if(nEl)nEl.textContent=na!==null?na.toFixed(2):'\u2014';
   var aEl=document.getElementById('e'+ab+'a-'+idx); if(aEl)aEl.textContent=na!==null?na.toFixed(2):'\u2014';
   var zEl=document.getElementById('e'+ab+'z-'+idx); if(zEl)zEl.textContent=nz!==null?nz.toFixed(1):'\u2014';

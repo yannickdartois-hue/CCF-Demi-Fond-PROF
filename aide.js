@@ -29,7 +29,7 @@ publics:[{id:'prof',titre:'Professeur',chapitres:[
 <li><b>Mode démo</b> (bouton sur l’accueil) : classe fictive de 28 élèves pour s’entraîner. <span class="bouton">⏱ Simuler 12 arrivées</span> remplit le chrono et ouvre le grand écran. Rien n’est enregistré : en sortant (<span class="bouton">Quitter</span> ou ⚙), la vraie session revient telle quelle.</li>
 <li>L’écran de la tablette <b>reste allumé</b> tant que l’outil est ouvert (il se remet en veille normalement à l’accueil ou si on quitte l’outil).</li></ul>`},
 {t:'Résultats, exports, sauvegarde',html:`<ul>
-<li><b>Résultats</b> : G&T, AFL1 sur 12 (performances /8 + zone /4), l’AFL2 et l’AFL3 se notent dans l’outil prof ; Pro et CAP, note sur 20. <b>Stats</b> : moyennes et répartition.</li>
+<li><b>Résultats</b> : G&T, AFL1 sur 12 (performances /8 + zone /4), l’AFL2 et l’AFL3 se notent dans l’outil prof ; Pro et CAP, note sur 8 (performances /3 + zones /5), ou sur 16 avec les <b>8 points d’office</b> (échauffement 4 + carnet 4) : <span class="bouton">Sans</span> / <span class="bouton">Avec</span> en haut des résultats, le choix reste sur l’appareil. <b>Stats</b> : moyennes et répartition.</li>
 <li>Exports : <b>Excel</b> (données + récapitulatif), <b>CSV</b>, <b>impression</b> A4 paysage, <b>JSON</b> pour passer la session sur une autre tablette sans réseau.</li>
 <li>Sauvegarde automatique sur l’appareil (toutes les 30 s et dès que l’outil passe en arrière-plan). Au retour : bandeau « Reprendre ».</li></ul>
 <p class="attention"><b>Exportez en Excel après chaque épreuve.</b> Vider le cache du navigateur efface la session.</p>`},
